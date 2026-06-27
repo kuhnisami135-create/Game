@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Quest Game</title>
+
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+
+<style>
+body{
+    font-family: Arial;
+    max-width:500px;
+    margin:auto;
+    padding:20px;
+    text-align:center;
+}
+
+button,input{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    font-size:16px;
+}
+
+canvas{
+    border:2px solid #333;
+    border-radius:10px;
+    width:100%;
+    height:180px;
+}
+
+#game, #sign, #end{
+    display:none;
+}
+
+#clear{background:#ff9800;color:white;border:none;}
+#next{background:#4caf50;color:white;border:none;}
+</style>
+</head>
+
+<body>
+
+<h2>QR Quest Game</h2>
+
+<!-- START -->
+<div id="start">
+    <input id="player" placeholder="Spielername">
+    <button onclick="startGame()">Start</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+    <h3 id="task"></h3>
+    <button onclick="goSign()">Ich habe es geschafft</button>
+</div>
+
+<!-- SIGN -->
+<div id="sign">
+    <p>Unterschrift + Bestätigung</p>
+    <input id="signName" placeholder="Name zur Unterschrift">
+
+    <canvas id="pad"></canvas>
+
+    <button id="clear">Löschen</button>
+    <button id="next">Bestätigen</button>
+</div>
+
+<!-- END -->
+<div id="end">
+    <h2>Spiel beendet 🎉</h2>
+    <p id="result"></p>
+    <pre id="log"></pre>
+</div>
+
+<script>
+
+// ------------------ SPIEL ------------------
+
+const tasks = [
+    "Gehe zu einer Person mit Brille",
+    "Finde jemanden mit roter Kleidung",
+    "Gehe zum Treffpunkt beim Eingang"
+];
+
+let player = "";
+let step = 0;
+let startTime;
+let log = [];
+
+// ------------------ START ------------------
+function startGame(){
+    player = document.getElementById("player").value;
+    if(!player) return alert("Spielername fehlt");
+
+    startTime = Date.now();
+
+    document.getElementById("start").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    showTask();
+}
+
+function showTask(){
+    document.getElementById("task").innerText = tasks[step];
+}
+
+// ------------------ SIGN ------------------
+function goSign(){
+    document.getElementById("game").style.display = "none";
+    document.getElementById("sign").style.display = "block";
+
+    setupPad();
+}
+
+// ------------------ SIGN PAD ------------------
+let pad;
+
+function setupPad(){
+    const canvas = document.getElementById("pad");
+    canvas.width = canvas.offsetWidth;
+    canvas.height = 180;
+
+    pad = new SignaturePad(canvas);
+
+    document.getElementById("clear").onclick = () => pad.clear();
+
+    document.getElementById("next").onclick = () => {
+
+        const name = document.getElementById("signName").value;
+
+        if(!name) return alert("Name fehlt");
+        if(pad.isEmpty()) return alert("Unterschrift fehlt");
+
+        // speichern
+        log.push({
+            task: tasks[step],
+            name: name,
+            signature: pad.toDataURL(),
+            time: Date.now()
+        });
+
+        step++;
+
+        document.getElementById("sign").style.display = "none";
+
+        if(step < tasks.length){
+            document.getElementById("game").style.display = "block";
+            showTask();
+        } else {
+            finishGame();
+        }
+    };
+}
+
+// ------------------ ENDE ------------------
+function finishGame(){
+
+    const duration = Math.floor((Date.now() - startTime)/1000);
+
+    document.getElementById("end").style.display = "block";
+
+    document.getElementById("result").innerText =
+        "Spieler: " + player + " | Zeit: " + duration + " Sekunden";
+
+    document.getElementById("log").innerText =
+        JSON.stringify(log, null, 2);
+
+    localStorage.setItem(player, JSON.stringify({
+        time: duration,
+        log: log
+    }));
+}
+
+</script>
+
+</body>
+</html>
